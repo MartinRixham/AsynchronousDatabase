@@ -37,8 +37,12 @@ memcheck()
 	# writes a report for each process, %p being its pid. --log-file keeps valgrind's own report out
 	# of the test binary's output, so that the reports can be read on their own once the suite has
 	# finished.
+	# DEBUGINFOD_URLS is emptied because Fedora sets it, and valgrind would otherwise download the
+	# debuginfo of every library it loads before running a test - RocksDB's alone is hundreds of
+	# megabytes at a few hundred kilobytes a second. Nothing here needs it: our own frames carry -g,
+	# and the frame valgrind.supp matches inside RocksDB is one the library exports by name.
 	rm -f "$log".*
-	verbose valgrind --leak-check=yes --trace-children=yes --log-file="$log.%p" $options "$1" $args < /dev/null || status=$?
+	DEBUGINFOD_URLS= verbose valgrind --leak-check=yes --trace-children=yes --log-file="$log.%p" $options "$1" $args < /dev/null || status=$?
 
 	for report in "$log".*; do
 		cat "$report"

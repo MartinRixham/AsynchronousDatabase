@@ -313,7 +313,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n\t\"dependencies\": [ \"{{table}}\" ]\n}"
+							"raw": "{\n\t\"dependencies\": [ \"{{table}}\" ],\n\t\"generator\": \"https://generator.example/{{derivedTable}}\"\n}"
 						},
 						"url": {
 							"raw": "{{baseUrl}}/table/{{derivedTable}}",
@@ -332,9 +332,10 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"201 with the edge recorded\", function () {",
+									"pm.test(\"201 with the edge and the generator recorded\", function () {",
 									"    pm.response.to.have.status(201);",
 									"    pm.expect(pm.response.json().dependencies).to.eql([ pm.variables.get(\"table\") ]);",
+									"    pm.expect(pm.response.json().generator).to.eql(\"https://generator.example/\" + pm.variables.get(\"derivedTable\"));",
 									"});"
 								]
 							}
@@ -417,6 +418,47 @@
 									"pm.test(\"400 dependency_not_found\", function () {",
 									"    pm.response.to.have.status(400);",
 									"    pm.expect(pm.response.json().error.code).to.eql(\"dependency_not_found\");",
+									"});"
+								]
+							}
+						}
+					],
+					"response": []
+				},
+				{
+					"name": "Depend on a table with no generator",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"dependencies\": [ \"{{table}}\" ]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/table/postman-ungenerated",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"table",
+								"postman-ungenerated"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"400 invalid_generator\", function () {",
+									"    pm.response.to.have.status(400);",
+									"    pm.expect(pm.response.json().error.code).to.eql(\"invalid_generator\");",
 									"});"
 								]
 							}

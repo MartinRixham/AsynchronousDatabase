@@ -333,7 +333,9 @@ TEST(router_test, fail_to_create_a_table_that_exists_with_different_options)
 
 	create_table(router, "account");
 
-	router::response response = router::routed(router, put("/table/account", "{\"dependencies\":[\"account\"]}"));
+	router::response response = router::routed(
+		router,
+		put("/table/account", "{\"dependencies\":[\"account\"],\"generator\":\"http://generator/account\"}"));
 
 	EXPECT_EQ(response.status, boost::beast::http::status::conflict);
 	EXPECT_EQ(error_code(response), "table_exists");
@@ -403,7 +405,9 @@ TEST(router_test, list_the_tables_and_their_dependencies)
 	router::router router(repository, alone, nobody);
 
 	create_table(router, "account");
-	router::routed(router, put("/table/transaction", "{\"dependencies\":[\"account\"]}"));
+	router::routed(
+		router,
+		put("/table/transaction", "{\"dependencies\":[\"account\"],\"generator\":\"http://generator/transaction\"}"));
 
 	router::response response = router::routed(router, get("/table"));
 
@@ -413,6 +417,23 @@ TEST(router_test, list_the_tables_and_their_dependencies)
 	EXPECT_EQ(tables[0].as_object().at("name"), "account");
 	EXPECT_EQ(tables[1].as_object().at("name"), "transaction");
 	EXPECT_EQ(tables[1].as_object().at("dependencies").as_array()[0], "account");
+	EXPECT_EQ(tables[1].as_object().at("generator"), "http://generator/transaction");
+}
+
+TEST(router_test, fail_to_create_a_table_with_dependencies_and_no_generator)
+{
+	repository::fake_repository repository;
+	cluster::fake_cluster alone = lone_node();
+	cluster::fake_forwarder nobody;
+	router::router router(repository, alone, nobody);
+
+	create_table(router, "account");
+
+	router::response response = router::routed(router, put("/table/transaction", "{\"dependencies\":[\"account\"]}"));
+
+	EXPECT_EQ(response.status, boost::beast::http::status::bad_request);
+	EXPECT_EQ(error_code(response), "invalid_generator");
+	EXPECT_FALSE(repository.has_table("transaction"));
 }
 
 TEST(router_test, inspect_a_table)

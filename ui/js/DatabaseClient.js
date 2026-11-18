@@ -2,15 +2,15 @@ export default class DatabaseClient {
 
 	async putTable(table) {
 
-		// Through JSON, so that a table built by the page is sent as the name and the dependencies
-		// the API takes and nothing else.
-		const { name, dependencies } = JSON.parse(JSON.stringify(table))
+		// Through JSON, so that a table built by the page is sent as the options the API takes and
+		// nothing else.
+		const { name, dependencies, generator } = JSON.parse(JSON.stringify(table))
 
 		const response = await fetch("asyncdb/table/" + encodeURIComponent(name),
 			{
 				method: "PUT",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ dependencies: dependencies })
+				body: JSON.stringify({ dependencies: dependencies, generator: generator })
 			})
 
 		const body = await response.json()

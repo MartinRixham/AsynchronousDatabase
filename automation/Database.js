@@ -22,13 +22,22 @@ export default class Database {
 	}
 
 	// Seeds a table the page finds when it loads. Every dependency has to be a table already, so
-	// they are seeded in the order they depend on each other.
+	// they are seeded in the order they depend on each other, and a table with one has to name a
+	// generator.
 	async table(name, ...dependencies) {
 
-		await this.#send(
-			this.#request.put(this.#url(name), { data: { dependencies: dependencies } }), 201);
+		const options = dependencies.length ?
+			{ dependencies: dependencies, generator: Database.generator(name) } :
+			{ dependencies: dependencies };
+
+		await this.#send(this.#request.put(this.#url(name), { data: options }), 201);
 
 		return this;
+	}
+
+	static generator(name) {
+
+		return "https://generator.example/" + encodeURIComponent(name);
 	}
 
 	// What the database holds now, which is what the page has written to it.

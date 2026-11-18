@@ -22,6 +22,7 @@ boost::beast::http::status router::error_status(error::code code)
 	case error::code::invalid_table_name:
 	case error::code::invalid_body:
 	case error::code::dependency_not_found:
+	case error::code::invalid_generator:
 	case error::code::invalid_key_encoding:
 	case error::code::invalid_range:
 	case error::code::invalid_cursor:

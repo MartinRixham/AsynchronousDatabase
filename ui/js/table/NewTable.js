@@ -11,6 +11,8 @@ export default class NewTable {
 
 	dependencies = [];
 
+	generatorUrl = "";
+
 	serverError;
 
 	updated;
@@ -73,6 +75,27 @@ export default class NewTable {
 		return this.#tables.length;
 	})
 
+	// A table derived from others has to say what derives it, so the field is there once it has a
+	// dependency and the table cannot be saved without it.
+	generatorTitle = new Visible(() => this.dependencies.length > 0);
+
+	generator = new Binding({
+		value: value => {
+
+			if (value != undefined) {
+
+				this.generatorUrl = value;
+				this.updated = true;
+			}
+
+			return this.generatorUrl;
+		},
+		visible: () => this.dependencies.length > 0,
+		classes: {
+			"input-error": () => !this.#hasGenerator() && this.updated
+		}
+	});
+
 	save = new Binding({
 		click: async () => {
 
@@ -105,7 +128,12 @@ export default class NewTable {
 
 	#isValid() {
 
-		return this.name.length > 0;
+		return this.name.length > 0 && this.#hasGenerator();
+	}
+
+	#hasGenerator() {
+
+		return !this.dependencies.length || this.generatorUrl.length > 0;
 	}
 
 	#addDependency(dependency) {
@@ -156,9 +184,16 @@ export default class NewTable {
 
 	toJSON() {
 
-		return {
+		const json = {
 			name: this.name,
 			dependencies: this.dependencies.map(dependency => dependency.toJSON())
 		};
+
+		if (this.generatorUrl.length) {
+
+			json.generator = this.generatorUrl;
+		}
+
+		return json;
 	}
 }

@@ -13,6 +13,7 @@ namespace error
 		invalid_table_name,
 		invalid_body,
 		dependency_not_found,
+		invalid_generator,
 		invalid_key_encoding,
 		key_too_large,
 		value_too_large,

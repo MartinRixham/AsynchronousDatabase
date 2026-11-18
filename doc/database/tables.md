@@ -5,8 +5,9 @@ between 1 and 64 characters. `default` is reserved for the column family RocksDB
 always has.
 
 A table also declares the tables it is derived from, as
-[`dependencies`](#dependencies). The tables and their dependencies are the graph
-the UI draws, and the order in which a processor has to fill them.
+[`dependencies`](#dependencies), and the [`generator`](#generator) that derives
+it. The tables and their dependencies are the graph the UI draws, and the order
+in which a processor has to fill them.
 
 ## List the tables
 
@@ -18,7 +19,7 @@ GET /table
 {
   "tables": [
     { "name": "account", "dependencies": [] },
-    { "name": "transaction", "dependencies": [ "account" ] }
+    { "name": "transaction", "dependencies": [ "account" ], "generator": "https://ledger.example/transaction" }
   ]
 }
 ```
@@ -32,7 +33,8 @@ PUT /table/transaction
 Content-Type: application/json
 
 {
-  "dependencies": [ "account" ]
+  "dependencies": [ "account" ],
+  "generator": "https://ledger.example/transaction"
 }
 ```
 
@@ -49,6 +51,7 @@ is `400 invalid_body`. This is the one body the service parses: a
 | Option | Default | Means |
 | --- | --- | --- |
 | `dependencies` | `[]` | The names of the tables this one is derived from. See [dependencies](#dependencies) |
+| `generator` | none | The URL of what derives this table from its dependencies. **Required** when `dependencies` is not empty. See [generator](#generator) |
 
 ## Dependencies
 
@@ -64,6 +67,20 @@ only ever point at what is already there.
 
 An empty list — the default — is a table nothing feeds, which is where a
 consumer starts reading the graph and where the UI puts the first row.
+
+## Generator
+
+`generator` is the URL of whatever fills this table from its dependencies. Like
+a dependency, it is recorded and never called: the API keeps the address, and
+the processor reading the graph is what goes there.
+
+**A table with dependencies must have one.** An edge with nothing behind it is a
+table nobody fills, so a create with a dependency and no `generator` is
+`400 invalid_generator`, and so is a `generator` that is not an absolute
+`http://` or `https://` URL with no whitespace in it. A table with no
+dependencies may name one or not. The generator is one of the table's options,
+so creating the table again with a different one is `409 table_exists`. A table
+with no generator is listed and inspected without the field.
 
 ## Inspect a table
 

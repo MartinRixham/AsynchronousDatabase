@@ -1,6 +1,7 @@
 #pragma once
 
 #include <expected>
+#include <optional>
 #include <string>
 #include <set>
 #include <vector>
@@ -19,8 +20,14 @@ namespace table
 
 		std::vector<std::string> dependency_names;
 
+		// Where a table derived from others is filled from. The API records it and never calls it.
+		std::optional<std::string> generator_url;
+
 	public:
-		table(const std::string &name, const std::vector<std::string> &dependencies);
+		table(
+			const std::string &name,
+			const std::vector<std::string> &dependencies,
+			const std::optional<std::string> &generator = std::nullopt);
 
 		const std::string &name() const;
 
@@ -39,4 +46,6 @@ namespace table
 	table to_table(const boost::json::object &json);
 
 	bool is_valid_name(const std::string &name);
+
+	bool is_valid_generator(const std::string &url);
 }

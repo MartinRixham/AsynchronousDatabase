@@ -528,7 +528,8 @@ records whose owner moved, on a thread of its own, whenever the membership chang
   was called from.
 - `table::parse_table` enforces the invariants: a name of 1–64 characters that is not `default`, and
   every dependency must name an existing table — so the dependency graph can never contain a
-  dangling edge. `PUT /table/{table}` is idempotent: the same options again are `200`, and
+  dangling edge — and a table with a dependency must name a `generator`, an `http://` or `https://`
+  URL (`invalid_generator` otherwise), which is recorded and never called. `PUT /table/{table}` is idempotent: the same options again are `200`, and
   different ones are `409`, which is why a cycle cannot be built.
   **The accepted characters are `[A-Za-z0-9_ -]`** — either case, digits, space, underscore, hyphen.
 - `record::parse_record` enforces the limits (4 KiB of key, 16 MiB of value) and that a key is valid

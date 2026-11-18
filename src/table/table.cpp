@@ -1,14 +1,20 @@
 #include <algorithm>
 #include <expected>
 #include <iterator>
+#include <optional>
+#include <string_view>
 
 #include "error/error_message.h"
 
 #include "table.h"
 
-table::table::table(const std::string &name, const std::vector<std::string> &dependencies):
+table::table::table(
+	const std::string &name,
+	const std::vector<std::string> &dependencies,
+	const std::optional<std::string> &generator):
 	table_name(name),
-	dependency_names(dependencies)
+	dependency_names(dependencies),
+	generator_url(generator)
 {
 }
 
@@ -38,42 +44,60 @@ std::expected<table::table, error::error_message> table::parse_table(
 									   " characters of [A-Za-z0-9_ -], or is reserved." });
 	}
 
-	// A dependency is a name and nothing else: the API records the edge, it does not run the work.
-	if (!json.contains("dependencies"))
-	{
-		return table(name, std::vector<std::string>());
-	}
-
-	if (!json.at("dependencies").is_array())
-	{
-		return std::unexpected(
-			error::error_message { error::code::dependency_not_found, "Dependencies are not a list of table names." });
-	}
-
-	const boost::json::array dependency_array = json.at("dependencies").as_array();
 	std::vector<std::string> dependencies;
 
-	for (const auto &element : dependency_array)
+	if (json.contains("dependencies"))
 	{
-		if (!element.is_string())
-		{
-			return std::unexpected(
-				error::error_message { error::code::dependency_not_found, "A dependency is not the name of a table." });
-		}
-
-		std::string dependency = std::string(element.as_string());
-
-		if (tables.find(dependency) == tables.end())
+		if (!json.at("dependencies").is_array())
 		{
 			return std::unexpected(
 				error::error_message { error::code::dependency_not_found,
-									   "Dependency \"" + dependency + "\" is not a table." });
+									   "Dependencies are not a list of table names." });
 		}
 
-		dependencies.push_back(dependency);
+		for (const auto &element : json.at("dependencies").as_array())
+		{
+			if (!element.is_string())
+			{
+				return std::unexpected(
+					error::error_message { error::code::dependency_not_found,
+										   "A dependency is not the name of a table." });
+			}
+
+			std::string dependency = std::string(element.as_string());
+
+			if (tables.find(dependency) == tables.end())
+			{
+				return std::unexpected(
+					error::error_message { error::code::dependency_not_found,
+										   "Dependency \"" + dependency + "\" is not a table." });
+			}
+
+			dependencies.push_back(dependency);
+		}
 	}
 
-	return table(name, dependencies);
+	std::optional<std::string> generator;
+
+	if (json.contains("generator"))
+	{
+		if (!json.at("generator").is_string() || !is_valid_generator(std::string(json.at("generator").as_string())))
+		{
+			return std::unexpected(
+				error::error_message { error::code::invalid_generator, "The generator is not an http or https URL." });
+		}
+
+		generator = std::string(json.at("generator").as_string());
+	}
+
+	if (!dependencies.empty() && !generator)
+	{
+		return std::unexpected(
+			error::error_message { error::code::invalid_generator,
+								   "A table with dependencies must have a generator URL." });
+	}
+
+	return table(name, dependencies, generator);
 }
 
 table::table table::to_table(const boost::json::object &json)
@@ -97,7 +121,14 @@ table::table table::to_table(const boost::json::object &json)
 		}
 	}
 
-	return table(name, dependencies);
+	std::optional<std::string> generator;
+
+	if (json.contains("generator") && json.at("generator").is_string())
+	{
+		generator = std::string(json.at("generator").as_string());
+	}
+
+	return table(name, dependencies, generator);
 }
 
 boost::json::object table::table::to_json() const
@@ -109,7 +140,14 @@ boost::json::object table::table::to_json() const
 		std::back_inserter(dependency_array),
 		[](const std::string &dependency) { return boost::json::string(dependency); });
 
-	return { { "name", boost::json::string(table_name) }, { "dependencies", dependency_array } };
+	boost::json::object json { { "name", boost::json::string(table_name) }, { "dependencies", dependency_array } };
+
+	if (generator_url)
+	{
+		json["generator"] = *generator_url;
+	}
+
+	return json;
 }
 
 bool table::is_valid_name(const std::string &name)
@@ -130,4 +168,15 @@ bool table::is_valid_name(const std::string &name)
 				   character == '_' ||
 				   character == '-';
 		});
+}
+
+bool table::is_valid_generator(const std::string &url)
+{
+	const auto is_scheme = [&url](std::string_view scheme)
+	{ return url.size() > scheme.size() && url.starts_with(scheme); };
+
+	return (is_scheme("http://") || is_scheme("https://")) &&
+		   std::ranges::none_of(
+			   url,
+			   [](char character) { return static_cast<unsigned char>(character) <= ' ' || character == '\x7f'; });
 }

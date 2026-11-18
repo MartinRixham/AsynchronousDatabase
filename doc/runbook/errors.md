@@ -198,6 +198,7 @@ These need a client change, not an operator:
 | `invalid_table_name` | Not 1–64 characters of `[A-Za-z0-9_ -]`, or is `default` |
 | `invalid_body` | The table body is not a JSON object |
 | `dependency_not_found` | Names a table that does not exist — which is what keeps the graph free of dangling edges |
+| `invalid_generator` | Has dependencies and no `generator`, or a `generator` that is not an `http://` or `https://` URL |
 | `invalid_key_encoding` | The key does not percent-decode to valid UTF-8 |
 | `key_too_large` / `value_too_large` | Over 4 KiB / 16 MiB |
 | `invalid_range` | `from` is not below `to` |

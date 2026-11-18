@@ -2,6 +2,7 @@
 #include <iterator>
 #include <map>
 #include <optional>
+#include <ranges>
 #include <set>
 #include <string>
 #include <vector>
@@ -242,10 +243,10 @@ TEST(partition_test, every_zone_holds_one_copy_of_a_key)
 
 		ASSERT_EQ(owners.size(), 3u);
 
-		for (const auto &owner : owners)
-		{
-			zones.insert(owner.zone);
-		}
+		std::ranges::transform(
+			owners,
+			std::inserter(zones, zones.end()),
+			[](const cluster::member &owner) { return owner.zone; });
 
 		EXPECT_EQ(zones, (std::set<std::string> { "a", "b", "c" }));
 	}
@@ -453,13 +454,7 @@ TEST(partition_test, the_zones_of_a_scan_hold_every_node_but_this_one)
 		cluster::zones_of(zoned, "http://asyncdb-3:8080", "b");
 	std::set<std::string> asked;
 
-	for (const auto &zone : zones)
-	{
-		for (const auto &node : zone)
-		{
-			asked.insert(node);
-		}
-	}
+	std::ranges::copy(zones | std::views::join, std::inserter(asked, asked.end()));
 
 	EXPECT_EQ(asked.size(), zoned.size() - 1);
 	EXPECT_EQ(asked.count("http://asyncdb-3:8080"), 0u);

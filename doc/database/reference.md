@@ -41,6 +41,7 @@ status — is what a client should branch on.
 | `invalid_table_name` | 400 | Not 1–64 characters of `[A-Za-z0-9_ -]`, or `default` |
 | `invalid_body` | 400 | The body of a [table](/database/tables#create-a-table) is not a JSON object |
 | `dependency_not_found` | 400 | A name in [`dependencies`](/database/tables#dependencies) is not a table |
+| `invalid_generator` | 400 | A table with [`dependencies`](/database/tables#dependencies) names no [`generator`](/database/tables#generator), or one that is not an `http://` or `https://` URL |
 | `invalid_key_encoding` | 400 | A key in the path does not percent-decode to valid UTF-8 |
 | `key_too_large` | 413 | Over 4 KiB |
 | `value_too_large` | 413 | Over 16 MiB |

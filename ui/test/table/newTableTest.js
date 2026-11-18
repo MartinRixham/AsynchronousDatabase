@@ -81,10 +81,12 @@ describe("new table", () => {
 
 		newTable.title().value("my new table");
 		newTable.newDependency.select().value("my dependency")
+		newTable.generator().value("https://generator/my-new-table")
 
 		expect(newTable.dependencyTitle().visible()).toBeTruthy();
 		expect(newTable.dependencies[0].title().text()).toBe("my dependency");
-		expect(newTable.toJSON()).toEqual({ name: "my new table", dependencies: ["my dependency"] });
+		expect(newTable.toJSON()).toEqual(
+			{ name: "my new table", dependencies: ["my dependency"], generator: "https://generator/my-new-table" });
 
 		newTable.save().click();
 
@@ -97,6 +99,35 @@ describe("new table", () => {
 		expect(firstTable.name).toBe("my new table");
 		expect(firstTable.dependencies.length).toBe(1);
 		expect(firstTable.dependencies[0].name).toBe("my dependency");
+	});
+
+	test("the generator is asked for once there is a dependency", async () => {
+
+		const newTable = new NewTable(() => {}, () => ["my dependency"], new DatabaseClient(), () => {});
+
+		await newTable.onBind();
+
+		expect(newTable.generatorTitle().visible()).toBeFalsy();
+		expect(newTable.generator().visible()).toBeFalsy();
+
+		newTable.newDependency.select().value("my dependency")
+
+		expect(newTable.generatorTitle().visible()).toBeTruthy();
+		expect(newTable.generator().visible()).toBeTruthy();
+	});
+
+	test("fail to save table with a dependency and no generator", async () => {
+
+		const client = new DatabaseClient();
+		const newTable = new NewTable(() => {}, () => ["my dependency"], client, () => {});
+
+		await newTable.onBind();
+
+		newTable.title().value("my new table");
+		newTable.newDependency.select().value("my dependency")
+		await newTable.save().click();
+
+		expect((await client.getTables()).tables.length).toBe(0);
 	});
 
 	test("no second dependency when only one option", async () => {
@@ -137,7 +168,13 @@ describe("new table", () => {
 
 		expect(newTable.dependencies[0].title().text()).toBe("my dependency");
 		expect(newTable.dependencies[1].title().text()).toBe("my other dependency");
-		expect(newTable.toJSON()).toEqual({ name: "my new table", dependencies: ["my dependency", "my other dependency"] });
+		newTable.generator().value("https://generator/my-new-table")
+
+		expect(newTable.toJSON()).toEqual({
+			name: "my new table",
+			dependencies: ["my dependency", "my other dependency"],
+			generator: "https://generator/my-new-table"
+		});
 
 		newTable.save().click();
 

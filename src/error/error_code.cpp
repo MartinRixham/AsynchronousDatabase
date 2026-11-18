@@ -14,6 +14,8 @@ std::string error::name(code error)
 		return "invalid_body";
 	case code::dependency_not_found:
 		return "dependency_not_found";
+	case code::invalid_generator:
+		return "invalid_generator";
 	case code::invalid_key_encoding:
 		return "invalid_key_encoding";
 	case code::key_too_large:

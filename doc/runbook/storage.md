@@ -171,7 +171,9 @@ tables were declared.
 
    Declare dependencies **after** the tables they name, because a dependency on a
    table that does not exist is `dependency_not_found` — which is what keeps the
-   graph free of dangling edges.
+   graph free of dangling edges. A table with dependencies is declared with the
+   same `generator` it had, or it is `invalid_generator` without one and
+   `table_exists` with a different one.
 
 2. **Usually nothing.** A node whose store is empty
    [rebuilds itself on the way up](/runbook/rebuild), before it registers: it

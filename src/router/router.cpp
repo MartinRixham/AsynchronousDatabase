@@ -925,10 +925,10 @@ std::set<std::string> router::router::table_names() const
 	const std::set<table::table> tables = repository.list_tables();
 	std::set<std::string> names;
 
-	for (const auto &declared : tables)
-	{
-		names.insert(declared.name());
-	}
+	std::ranges::transform(
+		tables,
+		std::inserter(names, names.end()),
+		[](const table::table &declared) { return declared.name(); });
 
 	return names;
 }

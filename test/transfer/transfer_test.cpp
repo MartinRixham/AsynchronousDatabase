@@ -147,10 +147,10 @@ namespace
 
 			scan::page walked = taking.scan_records("account", whole);
 
-			for (const auto &walked_record : walked.records)
-			{
-				keys.insert(walked_record.key);
-			}
+			std::ranges::transform(
+				walked.records,
+				std::inserter(keys, keys.end()),
+				[](const auto &walked_record) { return walked_record.key; });
 		}
 
 		return keys;
