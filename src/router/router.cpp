@@ -341,7 +341,10 @@ router::response router::router::route_tables(const request &request)
 	const std::set<table::table> tables = repository.list_tables();
 	boost::json::array tables_json;
 
-	std::ranges::transform(tables, std::back_inserter(tables_json), [](table::table table) { return table.to_json(); });
+	std::ranges::transform(
+		tables,
+		std::back_inserter(tables_json),
+		[](const table::table &table) { return table.to_json(); });
 
 	// Instances hold dozens of tables, so the list is not paged.
 	return json_response(boost::beast::http::status::ok, boost::json::object { { "tables", tables_json } });
@@ -686,14 +689,20 @@ boost::asio::awaitable<router::response> router::router::forward_to_leader(
 	const request &request,
 	cluster::leadership lead)
 {
-	co_return co_await forwarding.async_forward(lead.node, request);
+	// By value, because the caller returns before this runs; moved so that cppcheck sees the copy is used.
+	const cluster::leadership held = std::move(lead);
+
+	co_return co_await forwarding.async_forward(held.node, request);
 }
 
 boost::asio::awaitable<router::response> router::router::read_record(const request &request, cluster::placement where)
 {
+	// By value, because the caller returns before this runs; moved so that cppcheck sees the copy is used.
+	const cluster::placement held = std::move(where);
+
 	response answer = error_response(error::code::storage_error, "No node holding this key answered.");
 
-	for (const auto &replica : where.nodes)
+	for (const auto &replica : held.nodes)
 	{
 		answer = co_await forwarding.async_forward(replica, request);
 
