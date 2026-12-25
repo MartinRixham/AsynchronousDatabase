@@ -12,7 +12,7 @@
 	--mono: "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
 }
 
-body
+html, body
 {
 	margin: 0;
 	background: var(--page);
