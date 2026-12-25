@@ -30,7 +30,7 @@
     "vitest": "4.1.10"
   },
   "dependencies": {
-    "@datumjs/datum": "0.14.3",
+    "@datumjs/datum": "0.15.0",
     "uikit": "3.9.4"
   }
 }
