@@ -13,19 +13,17 @@ describe("app", () => {
 		client.putTable({ name: "second table", dependencies: ["first table"] });
 
 		app.onBind();
-		app.currentPage.onBind(document.createElement("DIV"));
-		await app.currentPage.datumPiecesCurrentPage.onBind();
+		await app.page.onBind();
 
-		app.currentPage.showPage(1);
+		app.page.newTableButton().click();
 
-		await app.currentPage.datumPiecesCurrentPage.onBind();
+		await app.page.newTable.onBind();
 
-		app.currentPage.datumPiecesCurrentPage.cancel().click();
+		app.page.newTable.cancel().click();
 
-		await app.currentPage.datumPiecesCurrentPage.onBind();
-
-		expect(app.currentPage.datumPiecesCurrentPage.tables.length).toBe(2);
-		expect(app.currentPage.datumPiecesCurrentPage.tableGraph.length).toBe(2);
+		expect(app.page.newTable).toBeFalsy();
+		expect(app.page.tables.length).toBe(2);
+		expect(app.page.tableGraph.length).toBe(2);
 	});
 
 	test("open and close side bar", async () => {
@@ -37,10 +35,9 @@ describe("app", () => {
 		client.putTable({ name: "second table", dependencies: ["first table"] });
 
 		app.onBind();
-		app.currentPage.onBind(document.createElement("DIV"));
-		await app.currentPage.datumPiecesCurrentPage.onBind();
+		await app.page.onBind();
 
-		await app.currentPage.datumPiecesCurrentPage.tables[0].box().click();
+		await app.page.tables[0].box().click();
 
 		expect(app.sideBar.title().text()).toBe("first table");
 

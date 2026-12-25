@@ -1,13 +1,10 @@
-import { NavPiece } from "@datumjs/pieces";
-
 import html from "~/html/app.html?url";
 import Node from "./Node";
-import NewTable from "./table/NewTable";
 import Tables from "./table/Tables";
 
 export default class App {
 
-	currentPage = null;
+	page = null;
 
 	sideBar = null;
 
@@ -27,28 +24,14 @@ export default class App {
 
 		this.#fetchPage(element, html);
 	
-		this.currentPage =
-			new NavPiece([
+		this.page =
+			new Tables(
+				this.#fetchPage,
+				this.#client,
 				{
-					route: "tables",
-					page: new Tables(
-						this.#fetchPage,
-						this.#client,
-						{
-							open: this.#setSideBar.bind(this),
-							cancel: this.#closeSideBar.bind(this)
-						})
-				},
-				{
-					route: "newTable",
-					page: new NewTable(
-						this.#fetchPage,
-						async () => (await this.#client.getTables()).tables.map(table => table.name),
-						this.#client,
-						() => { this.currentPage.showPage(0); },
-						() => { this.currentPage.showPage(0); })
-				}
-			]);
+					open: this.#setSideBar.bind(this),
+					cancel: this.#closeSideBar.bind(this)
+				});
 
 		this.nodeDetails = new Node(this.#fetchPage, this.#client);
 	}
